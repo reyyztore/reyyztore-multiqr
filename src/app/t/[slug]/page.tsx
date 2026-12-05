@@ -6,8 +6,26 @@ import { supabase } from '@/lib/supabase';
 import { CINEMATIC_FRAMES, renderFramedPhoto } from '@/lib/frames';
 import {
   Camera, Image as ImageIcon, Star, Send, Share2, Coins, X,
-  RefreshCw, Phone, Sparkles, CheckCircle2, Heart, Palette, Instagram, MessageCircle
+  RefreshCw, Phone, Sparkles, CheckCircle2, Heart, Palette, MessageCircle
 } from 'lucide-react';
+
+function InstagramIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
 
 const LIQUID_THEMES: Record<string, {
   name: string;
@@ -666,7 +684,7 @@ export default function CustomerPublicPage() {
                 onClick={() => handleInstagramShare(submittedPhotoUrl || undefined, submittedComment)}
                 className="py-3.5 px-3 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 border border-white/40 font-extrabold text-xs text-white flex items-center justify-center gap-1.5 shadow-[0_10px_25px_rgba(236,72,153,0.4),inset_0_1px_1px_rgba(255,255,255,0.6)] active:scale-95 transition-all duration-300"
               >
-                <Instagram className="w-4 h-4" /> Share ke IG
+                <InstagramIcon className="w-4 h-4" /> Share ke IG
               </button>
               <button
                 type="button"
@@ -929,7 +947,7 @@ export default function CustomerPublicPage() {
                         onClick={() => handleInstagramShare(rev.photo_url, rev.comment)}
                         className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 border border-white/35 px-3.5 py-2 rounded-xl shadow-md hover:brightness-110 transition-all duration-300 active:scale-95"
                       >
-                        <Instagram className="w-3.5 h-3.5" /> Share IG
+                        <InstagramIcon className="w-3.5 h-3.5" /> Share IG
                       </button>
                       <button
                         type="button"
