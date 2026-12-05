@@ -85,6 +85,8 @@ export default function TenderDashboardPage() {
     require_photo: false,
     dashboard_theme: 'azure-liquid',
     dashboard_bg_url: '',
+    customer_theme: 'azure-liquid',
+    customer_bg_url: '',
   });
   const [savingTheme, setSavingTheme] = useState(false);
   const [uploadingAsset, setUploadingAsset] = useState(false);
@@ -188,7 +190,7 @@ export default function TenderDashboardPage() {
 
   const handleUploadFile = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    target: 'logo' | 'frame' | 'dashboard_bg'
+    target: 'logo' | 'frame' | 'dashboard_bg' | 'customer_bg'
   ) => {
     const file = e.target.files?.[0];
     if (!file || !session) return;
@@ -202,8 +204,10 @@ export default function TenderDashboardPage() {
         setTheme({ ...theme, logo_url: data.publicUrl });
       } else if (target === 'frame') {
         setTheme({ ...theme, active_frame_url: data.publicUrl });
-      } else {
+      } else if (target === 'dashboard_bg') {
         setTheme({ ...theme, dashboard_bg_url: data.publicUrl });
+      } else {
+        setTheme({ ...theme, customer_bg_url: data.publicUrl });
       }
     }
     setUploadingAsset(false);
@@ -289,7 +293,6 @@ export default function TenderDashboardPage() {
     { id: 'billing', label: 'Langganan', icon: CreditCard, badge: daysLeft <= 5 ? '!' : undefined },
   ];
 
-  // Real Liquid Glass Adaptive Classes
   const glassCard = isDark ? 'liquid-glass-dark text-white' : 'liquid-glass-light text-slate-900';
   const glassInner = isDark
     ? 'bg-white/[0.07] hover:bg-white/[0.12] border border-white/20 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] transition-all duration-300'
@@ -304,6 +307,9 @@ export default function TenderDashboardPage() {
     : 'w-full px-4 py-3 bg-white/60 focus:bg-white/85 border border-white/85 backdrop-blur-2xl rounded-2xl text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9)] transition-all duration-300';
   const mutedText = isDark ? 'text-sky-100/75' : 'text-slate-600';
 
+  const previewCustomerPreset =
+    DASHBOARD_THEMES[theme.customer_theme || 'azure-liquid'] || DASHBOARD_THEMES['azure-liquid'];
+
   return (
     <div className="min-h-screen relative overflow-x-hidden pb-24 selection:bg-sky-500 selection:text-white">
       <LiquidGlobalStyles />
@@ -312,7 +318,7 @@ export default function TenderDashboardPage() {
       <LiquidBackdrop preset={activePreset} customBgUrl={theme.dashboard_bg_url} />
 
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 relative z-10 space-y-5">
-        {/* Top Liquid Header dengan Logo Proporsional */}
+        {/* Top Liquid Header */}
         <header className={`smooth-in flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-[2rem] ${glassCard}`}>
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-12 h-12 sm:w-14 sm:h-14 aspect-square shrink-0 rounded-2xl bg-white/90 border border-white shadow-lg p-1.5 flex items-center justify-center overflow-hidden">
@@ -615,7 +621,7 @@ export default function TenderDashboardPage() {
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <label className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl cursor-pointer text-xs ${glassBtn}`}>
                     <Upload className="w-4 h-4 text-sky-400" />
-                    {uploadingAsset ? 'Mengunggah...' : 'Upload Wallpaper HD Custom'}
+                    {uploadingAsset ? 'Mengunggah...' : 'Upload Wallpaper HD Dashboard'}
                     <input
                       type="file"
                       accept="image/*"
@@ -629,15 +635,15 @@ export default function TenderDashboardPage() {
                       onClick={() => setTheme({ ...theme, dashboard_bg_url: '' })}
                       className={`px-3.5 py-3 rounded-2xl text-xs text-rose-400 ${glassBtn}`}
                     >
-                      Reset Wallpaper
+                      Reset
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* KARTU 2: EDIT TAMPILAN HALAMAN PELANGGAN */}
+              {/* KARTU 2: EDIT TAMPILAN & BACKGROUND HALAMAN PELANGGAN */}
               <div className={`rounded-[2rem] p-6 space-y-4 ${glassCard}`}>
-                <h2 className="font-black text-base">Tampilan & Bingkai Halaman Pelanggan</h2>
+                <h2 className="font-black text-base">Tampilan, Background & Bingkai Pelanggan</h2>
 
                 <div>
                   <label className={`block text-[11px] font-extrabold mb-1.5 ${mutedText}`}>
@@ -679,30 +685,68 @@ export default function TenderDashboardPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className={`block text-[11px] font-extrabold mb-1 ${mutedText}`}>Warna Tombol</label>
-                    <div className={`flex items-center gap-2 p-2 rounded-2xl ${glassInner}`}>
-                      <input
-                        type="color"
-                        value={theme.primary_color}
-                        onChange={(e) => setTheme({ ...theme, primary_color: e.target.value })}
-                        className="w-8 h-8 rounded-xl cursor-pointer bg-transparent border-0"
-                      />
-                      <span className="text-xs font-mono font-bold">{theme.primary_color}</span>
-                    </div>
+                <div>
+                  <label className={`block text-[11px] font-extrabold mb-1 ${mutedText}`}>Warna Tombol Utama Pelanggan</label>
+                  <div className={`flex items-center gap-2 p-2 rounded-2xl ${glassInner}`}>
+                    <input
+                      type="color"
+                      value={theme.primary_color}
+                      onChange={(e) => setTheme({ ...theme, primary_color: e.target.value })}
+                      className="w-8 h-8 rounded-xl cursor-pointer bg-transparent border-0"
+                    />
+                    <span className="text-xs font-mono font-bold">{theme.primary_color}</span>
                   </div>
-                  <div>
-                    <label className={`block text-[11px] font-extrabold mb-1 ${mutedText}`}>Warna Latar</label>
-                    <div className={`flex items-center gap-2 p-2 rounded-2xl ${glassInner}`}>
+                </div>
+
+                {/* Pengaturan Background Khusus Halaman Pelanggan */}
+                <div className="space-y-2.5 pt-2 border-t border-white/15">
+                  <label className={`block text-[11px] font-black uppercase tracking-wider ${mutedText}`}>
+                    Background & Tema Default Halaman Pelanggan
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(DASHBOARD_THEMES).map(([key, item]) => {
+                      const selected = (theme.customer_theme || 'azure-liquid') === key && !theme.customer_bg_url;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setTheme({ ...theme, customer_theme: key, customer_bg_url: '' })}
+                          className={`p-2.5 rounded-2xl text-left border backdrop-blur-2xl flex items-center gap-2 transition-all ${
+                            selected
+                              ? 'border-sky-400 bg-sky-500/25 font-bold shadow-md'
+                              : glassInner
+                          }`}
+                        >
+                          <span
+                            className="w-5 h-5 rounded-full shrink-0 border border-white/70"
+                            style={{ background: item.swatch }}
+                          />
+                          <span className="text-[11px] font-extrabold leading-tight">{item.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl cursor-pointer text-xs ${glassBtn}`}>
+                      <Upload className="w-4 h-4 text-sky-400" />
+                      {uploadingAsset ? 'Mengunggah...' : 'Upload Foto Background Pelanggan'}
                       <input
-                        type="color"
-                        value={theme.bg_color}
-                        onChange={(e) => setTheme({ ...theme, bg_color: e.target.value })}
-                        className="w-8 h-8 rounded-xl cursor-pointer bg-transparent border-0"
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handleUploadFile(e, 'customer_bg')}
+                        className="hidden"
                       />
-                      <span className="text-xs font-mono font-bold">{theme.bg_color}</span>
-                    </div>
+                    </label>
+                    {theme.customer_bg_url && (
+                      <button
+                        type="button"
+                        onClick={() => setTheme({ ...theme, customer_bg_url: '' })}
+                        className={`px-3.5 py-3 rounded-2xl text-xs text-rose-400 ${glassBtn}`}
+                      >
+                        Hapus Foto
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -743,14 +787,20 @@ export default function TenderDashboardPage() {
               </div>
             </div>
 
-            {/* Live Preview */}
+            {/* Live Preview Pelanggan */}
             <div className={`rounded-[2rem] p-6 h-fit ${glassCard}`}>
               <p className={`text-[11px] font-extrabold uppercase tracking-wider mb-3 ${mutedText}`}>
                 Live Preview Pelanggan (Mobile)
               </p>
               <div
-                style={{ backgroundColor: theme.bg_color }}
-                className="max-w-[340px] mx-auto rounded-[2rem] p-5 border border-white/75 min-h-[450px] flex flex-col items-center text-center shadow-2xl text-slate-900"
+                style={
+                  theme.customer_bg_url
+                    ? { backgroundImage: `url(${theme.customer_bg_url})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+                    : { background: previewCustomerPreset.bgStyle }
+                }
+                className={`max-w-[340px] mx-auto rounded-[2rem] p-5 border border-white/75 min-h-[450px] flex flex-col items-center text-center shadow-2xl ${
+                  theme.customer_bg_url || previewCustomerPreset.isDark ? 'text-white' : 'text-slate-900'
+                }`}
               >
                 {theme.logo_url && (
                   <div className="w-16 h-16 aspect-square rounded-2xl bg-white p-1.5 shadow-md mb-3 flex items-center justify-center overflow-hidden">
@@ -758,12 +808,12 @@ export default function TenderDashboardPage() {
                   </div>
                 )}
                 <h3 className="text-base font-black">{theme.header_title}</h3>
-                <p className="text-xs text-slate-700 mt-1">{theme.header_subtitle}</p>
-                <div className="w-full mt-5 p-4 rounded-2xl bg-white/60 backdrop-blur-2xl border border-white/80 text-left space-y-3 shadow-lg">
-                  <div className="h-28 rounded-xl bg-white/70 border border-white flex items-center justify-center text-xs font-semibold text-slate-600">
+                <p className="text-xs opacity-85 mt-1">{theme.header_subtitle}</p>
+                <div className="w-full mt-5 p-4 rounded-2xl bg-white/15 backdrop-blur-2xl border border-white/35 text-left space-y-3 shadow-lg">
+                  <div className="h-28 rounded-xl bg-white/15 border border-white/30 flex items-center justify-center text-xs font-semibold">
                     Kamera + Bingkai Aktif
                   </div>
-                  <div className="h-9 rounded-xl bg-white/70 border border-white px-3 flex items-center text-xs text-slate-500">
+                  <div className="h-9 rounded-xl bg-white/15 border border-white/30 px-3 flex items-center text-xs opacity-80">
                     Nomor WhatsApp
                   </div>
                   <button
@@ -774,7 +824,7 @@ export default function TenderDashboardPage() {
                     Kirim Ulasan
                   </button>
                 </div>
-                <div className="mt-auto pt-5 text-[11px] font-semibold text-slate-700/80">layout by reyyztore</div>
+                <div className="mt-auto pt-5 text-[11px] font-semibold opacity-80">layout by reyyztore</div>
               </div>
             </div>
           </div>
