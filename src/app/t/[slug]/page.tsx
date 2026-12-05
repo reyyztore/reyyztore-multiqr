@@ -74,7 +74,6 @@ export default function CustomerPublicPage() {
   const [loading, setLoading] = useState(true);
   const [showSupportModal, setShowSupportModal] = useState(false);
 
-  // Pengaturan Tema Real Liquid Glass Pelanggan ('default' mengikuti pengaturan Dashboard Stand)
   const [selectedThemeKey, setSelectedThemeKey] = useState<string>('default');
   const [showThemeDrawer, setShowThemeDrawer] = useState(false);
 
@@ -294,7 +293,6 @@ export default function CustomerPublicPage() {
     }
   };
 
-  // Share khusus ke Instagram (IG Story / Feed)
   const handleInstagramShare = async (photoUrl?: string, textComment?: string) => {
     const caption = `Momen seru di ${tender?.business_name}! "${textComment || 'Pelayanan mantap!'}" — ${window.location.href}`;
 
@@ -304,7 +302,6 @@ export default function CustomerPublicPage() {
       }
     } catch {}
 
-    // 1. Jika browser HP mendukung Web Share API dengan File gambar (Android Chrome / iOS Safari)
     if (navigator.share && photoUrl) {
       try {
         const response = await fetch(photoUrl);
@@ -321,7 +318,6 @@ export default function CustomerPublicPage() {
       } catch {}
     }
 
-    // 2. Fallback: Unduh foto otomatis + salin caption + arahkan ke Instagram
     if (photoUrl) {
       try {
         const response = await fetch(photoUrl);
@@ -341,7 +337,6 @@ export default function CustomerPublicPage() {
     window.open('https://www.instagram.com/', '_blank');
   };
 
-  // Share ke WhatsApp / Umum
   const handleWhatsAppShare = async (photoUrl?: string, textComment?: string) => {
     const shareText = `Momen seru di ${tender?.business_name}! "${textComment || 'Pelayanan mantap!'}" — Cek di ${window.location.href}`;
 
@@ -386,18 +381,21 @@ export default function CustomerPublicPage() {
   const theme = tender.theme_config || {};
   const accentColor = theme.primary_color || '#0284c7';
 
-  // Resolusi tema: 'default' mengikuti pengaturan dari Dashboard Stand terlebih dahulu
-  const dashboardDefaultKey = theme.dashboard_theme && LIQUID_THEMES[theme.dashboard_theme]
-    ? theme.dashboard_theme
+  // Prioritaskan pengaturan khusus halaman pelanggan dari Dashboard Stand
+  const defaultCustomerTheme = theme.customer_theme || theme.dashboard_theme;
+  const dashboardDefaultKey = defaultCustomerTheme && LIQUID_THEMES[defaultCustomerTheme]
+    ? defaultCustomerTheme
     : 'azure-liquid';
+
   const activeKey = selectedThemeKey === 'default' ? dashboardDefaultKey : selectedThemeKey;
   const activePreset = LIQUID_THEMES[activeKey] || LIQUID_THEMES['azure-liquid'];
 
-  // Gunakan wallpaper custom dashboard jika sedang di mode 'default' dan pemilik stand mengunggah wallpaper
-  const activeCustomWallpaper = selectedThemeKey === 'default' ? theme.dashboard_bg_url : '';
+  const activeCustomWallpaper =
+    selectedThemeKey === 'default'
+      ? (theme.customer_bg_url || theme.dashboard_bg_url || '')
+      : '';
   const isLightMode = !activeCustomWallpaper && !activePreset.isDark;
 
-  // Real Liquid Glass Adaptive Classes (konsisten dengan Dashboard & Admin)
   const liquidCard = isLightMode
     ? 'liquid-glass-light text-slate-900'
     : 'liquid-glass-dark text-white';
@@ -454,7 +452,7 @@ export default function CustomerPublicPage() {
         }
       `}</style>
 
-      {/* HD Real Liquid Glass Backdrop (Sama persis dengan Dashboard & Admin) */}
+      {/* HD Real Liquid Glass Backdrop */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         {activeCustomWallpaper ? (
           <>
@@ -544,7 +542,9 @@ export default function CustomerPublicPage() {
                 <div className="min-w-0 flex-1">
                   <p className="text-[11px] font-extrabold truncate">Default Stand (Dashboard)</p>
                   <p className={`text-[9px] truncate ${subtleText}`}>
-                    {LIQUID_THEMES[dashboardDefaultKey]?.name || 'Azure Ocean Blue'}
+                    {(theme.customer_bg_url || theme.dashboard_bg_url)
+                      ? 'Foto Background Stand'
+                      : (LIQUID_THEMES[dashboardDefaultKey]?.name || 'Azure Ocean Blue')}
                   </p>
                 </div>
               </button>
