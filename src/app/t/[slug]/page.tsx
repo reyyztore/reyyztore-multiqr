@@ -253,44 +253,103 @@ export default function CustomerPublicPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#050811] flex flex-col items-center justify-center gap-3 text-slate-400">
-        <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-xs tracking-wider uppercase">Memuat Pengalaman...</p>
+      <div className="min-h-screen bg-[#040b1a] flex flex-col items-center justify-center gap-3 text-sky-200">
+        <div className="w-9 h-9 border-2 border-sky-400 border-t-transparent rounded-full animate-spin" />
+        <p className="text-xs font-bold tracking-widest uppercase">Memuat Pengalaman...</p>
       </div>
     );
   }
 
   if (!tender) {
     return (
-      <div className="min-h-screen bg-[#050811] flex flex-col items-center justify-center p-6 text-center">
-        <p className="text-lg font-bold text-white">Halaman Tidak Ditemukan</p>
-        <p className="text-xs text-slate-400 mt-1">QR Code tidak aktif atau alamat salah.</p>
+      <div className="min-h-screen bg-[#040b1a] flex flex-col items-center justify-center p-6 text-center text-white">
+        <p className="text-lg font-black">Halaman Tidak Ditemukan</p>
+        <p className="text-xs text-sky-200/70 mt-1">QR Code tidak aktif atau alamat salah.</p>
       </div>
     );
   }
 
   const theme = tender.theme_config || {};
-  const accentColor = theme.primary_color || '#6366f1';
+  // Dominan Biru HD sebagai default yang tetap mengikuti kustomisasi dashboard
+  const accentColor = theme.primary_color || '#0284c7';
+  const customBg = theme.bg_color;
+  const isLightBg = isLightHexColor(customBg);
+
+  // Adaptive Liquid Glass surface classes
+  const liquidSurface = isLightBg
+    ? 'liquid-customer-light text-slate-900'
+    : 'liquid-customer-dark text-white';
+  const liquidInner = isLightBg
+    ? 'bg-white/65 hover:bg-white/85 border border-white/90 text-slate-900 shadow-[inset_0_1px_1px_rgba(255,255,255,1)]'
+    : 'bg-white/[0.08] hover:bg-white/[0.14] border border-white/25 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]';
+  const liquidInput = isLightBg
+    ? 'w-full rounded-2xl bg-white/75 focus:bg-white border border-white text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 shadow-[inset_0_1px_1px_rgba(255,255,255,1)] transition-all duration-300'
+    : 'w-full rounded-2xl bg-white/[0.09] focus:bg-white/[0.15] border border-white/25 text-sm text-white placeholder:text-sky-100/55 focus:outline-none focus:ring-2 focus:ring-sky-400/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-300';
+  const subtleText = isLightBg ? 'text-slate-600' : 'text-sky-100/80';
 
   return (
     <div
-      style={{ backgroundColor: theme.bg_color || '#060913' }}
-      className="min-h-screen text-white relative overflow-hidden pb-24 transition-colors duration-500"
+      style={{
+        background: customBg
+          ? isLightBg
+            ? `radial-gradient(circle at 15% 10%, #ffffff 0%, ${customBg} 52%, #bae6fd 100%)`
+            : `radial-gradient(circle at 18% 12%, ${accentColor}55 0%, ${customBg} 55%, #020617 100%)`
+          : 'radial-gradient(circle at 15% 12%, #0284c7 0%, #0a162e 48%, #030816 100%)',
+      }}
+      className={`min-h-screen relative overflow-hidden pb-24 transition-all duration-500 selection:bg-sky-500 selection:text-white ${
+        isLightBg ? 'text-slate-900' : 'text-white'
+      }`}
     >
-      <div
-        style={{ backgroundColor: accentColor }}
-        className="fixed -top-32 left-1/2 -translate-x-1/2 w-[500px] h-[340px] rounded-full opacity-25 blur-[130px] pointer-events-none"
-      />
-      <div
-        style={{ backgroundColor: accentColor }}
-        className="fixed bottom-10 -right-24 w-72 h-72 rounded-full opacity-15 blur-[110px] pointer-events-none"
-      />
+      <style jsx global>{`
+        @keyframes smoothFloat {
+          from { opacity: 0; transform: translateY(16px) scale(0.985); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes oceanDrift {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          50% { transform: translate3d(18px, -16px, 0) scale(1.06); }
+        }
+        .smooth-in {
+          animation: smoothFloat 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .ocean-orb {
+          animation: oceanDrift 13s ease-in-out infinite;
+        }
+        .liquid-customer-dark {
+          background: linear-gradient(145deg, rgba(255, 255, 255, 0.15) 0%, rgba(14, 165, 233, 0.06) 55%, rgba(255, 255, 255, 0.04) 100%);
+          backdrop-filter: blur(28px) saturate(190%);
+          -webkit-backdrop-filter: blur(28px) saturate(190%);
+          border: 1px solid rgba(255, 255, 255, 0.28);
+          box-shadow:
+            0 20px 50px rgba(2, 8, 23, 0.48),
+            inset 0 1px 1.5px rgba(255, 255, 255, 0.5),
+            inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+        }
+        .liquid-customer-light {
+          background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(224, 242, 254, 0.52) 100%);
+          backdrop-filter: blur(28px) saturate(190%);
+          -webkit-backdrop-filter: blur(28px) saturate(190%);
+          border: 1px solid rgba(255, 255, 255, 0.92);
+          box-shadow:
+            0 18px 42px rgba(2, 132, 199, 0.16),
+            inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
+            inset 0 -1px 1px rgba(255, 255, 255, 0.45);
+        }
+      `}</style>
 
-      {/* POJOK KIRI ATAS: FLOATING GOLD SUPPORT PILL */}
+      {/* Ambient Liquid Blue Orbs */}
+      <div
+        style={{ backgroundColor: accentColor }}
+        className="ocean-orb fixed -top-28 left-1/2 -translate-x-1/2 w-[460px] h-[340px] rounded-full opacity-35 blur-[110px] pointer-events-none"
+      />
+      <div className="ocean-orb fixed top-1/3 -left-24 w-72 h-72 rounded-full bg-sky-400/25 blur-[100px] pointer-events-none" style={{ animationDelay: '-4s' }} />
+      <div className="ocean-orb fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-blue-600/30 blur-[110px] pointer-events-none" style={{ animationDelay: '-8s' }} />
+
+      {/* POJOK KIRI ATAS: FLOATING LIQUID GOLD SUPPORT PILL */}
       <button
         onClick={() => setShowSupportModal(true)}
         title="Support Sistem Ini Seikhlasmu"
-        className="fixed top-4 left-4 z-40 group flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-extrabold text-xs shadow-[0_8px_25px_rgba(245,158,11,0.4)] hover:scale-105 active:scale-95 transition-all"
+        className="fixed top-4 left-4 z-40 group flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-extrabold text-xs border border-white/70 shadow-[0_10px_28px_rgba(245,158,11,0.42),inset_0_1px_1px_rgba(255,255,255,0.85)] hover:scale-105 active:scale-95 transition-all duration-300"
       >
         <span className="w-6 h-6 rounded-full bg-slate-950/15 flex items-center justify-center">
           <Coins className="w-3.5 h-3.5 text-slate-950" />
@@ -300,11 +359,11 @@ export default function CustomerPublicPage() {
 
       {/* MODAL QRIS SUPPORT */}
       {showSupportModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-up">
-          <div className="glass-panel rounded-[2rem] max-w-sm w-full p-6 text-center relative">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 smooth-in">
+          <div className="liquid-customer-dark rounded-[2rem] max-w-sm w-full p-6 text-center relative text-white">
             <button
               onClick={() => setShowSupportModal(false)}
-              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -314,19 +373,19 @@ export default function CustomerPublicPage() {
             <h3 className="text-lg font-extrabold text-white">
               {globalSettings?.support_title || 'Support Sistem Ini Seikhlasmu'}
             </h3>
-            <p className="text-xs text-slate-400 mt-1 mb-5">
+            <p className="text-xs text-sky-100/75 mt-1 mb-5">
               Terima kasih sudah mendukung pengembangan teknologi lokal kami
             </p>
             {globalSettings?.support_qris_url ? (
-              <div className="bg-white p-3.5 rounded-2xl inline-block mx-auto mb-5 shadow-2xl">
+              <div className="bg-white p-3.5 rounded-3xl inline-block mx-auto mb-5 shadow-2xl border-2 border-white">
                 <img
                   src={globalSettings.support_qris_url}
                   alt="QRIS Support"
-                  className="w-56 h-auto rounded-xl"
+                  className="w-56 h-auto rounded-2xl"
                 />
               </div>
             ) : (
-              <div className="p-6 bg-white/5 rounded-2xl text-xs text-slate-400 mb-5">
+              <div className="p-6 bg-white/10 border border-white/20 rounded-2xl text-xs text-sky-100/75 mb-5">
                 QRIS belum diunggah oleh Admin.
               </div>
             )}
@@ -347,71 +406,82 @@ export default function CustomerPublicPage() {
 
       {/* KONTEN UTAMA */}
       <div className="max-w-md mx-auto px-4 pt-16 space-y-6 relative z-10">
-        <div className="text-center space-y-2.5 animate-fade-up">
+        {/* Header Stand dengan Bingkai Logo Proporsional */}
+        <div className="text-center space-y-3 smooth-in">
           {theme.logo_url && (
             <div className="relative inline-block">
               <div
                 style={{ backgroundColor: accentColor }}
-                className="absolute inset-0 rounded-3xl blur-md opacity-60"
+                className="absolute -inset-1.5 rounded-3xl blur-lg opacity-55"
               />
-              <img
-                src={theme.logo_url}
-                alt={tender.business_name}
-                className="relative w-20 h-20 rounded-3xl object-cover mx-auto border-2 border-white/25 shadow-2xl"
-              />
+              <div className="relative w-20 h-20 aspect-square rounded-3xl bg-white/95 border-2 border-white p-2 shadow-2xl flex items-center justify-center overflow-hidden mx-auto">
+                <img
+                  src={theme.logo_url}
+                  alt={tender.business_name}
+                  className="w-full h-full object-contain rounded-2xl"
+                />
+              </div>
             </div>
           )}
           <div>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-white/10 border border-white/10 text-white/90 backdrop-blur-md">
-              <Sparkles className="w-3 h-3 text-amber-300" /> {tender.business_name}
+            <span
+              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase backdrop-blur-2xl border ${
+                isLightBg
+                  ? 'bg-white/75 border-white text-sky-800 shadow-sm'
+                  : 'bg-white/12 border-white/25 text-sky-100 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)]'
+              }`}
+            >
+              <Sparkles className="w-3 h-3 text-sky-400" /> {tender.business_name}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
             {theme.header_title}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300/90 max-w-xs mx-auto leading-relaxed">
+          <p className={`text-xs sm:text-sm max-w-xs mx-auto leading-relaxed font-medium ${subtleText}`}>
             {theme.header_subtitle}
           </p>
         </div>
 
         {/* Kartu Sukses + One-Click Share */}
         {submittedPhotoUrl !== null && (
-          <div className="glass-card-light rounded-[2rem] p-5 text-center space-y-3.5 border-emerald-400/30 animate-fade-up">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center mx-auto">
+          <div className={`rounded-[2rem] p-5 text-center space-y-3.5 smooth-in ${liquidSurface}`}>
+            <div className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">Momen & Ulasan Terkirim!</p>
-              <p className="text-[11px] text-slate-300">Langsung bagikan fotomu ke Story sekarang</p>
+              <p className="text-sm font-black">Momen & Ulasan Terkirim!</p>
+              <p className={`text-[11px] ${subtleText}`}>Langsung bagikan fotomu ke Story sekarang</p>
             </div>
             {submittedPhotoUrl && (
               <img
                 src={submittedPhotoUrl}
                 alt="Hasil Foto"
-                className="w-44 h-44 object-cover rounded-2xl mx-auto border-2 border-white/20 shadow-xl"
+                className="w-44 h-44 aspect-square object-cover rounded-2xl mx-auto border-2 border-white/70 shadow-xl"
               />
             )}
             <button
               onClick={() => handleSocialShare(submittedPhotoUrl || undefined)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 font-extrabold text-xs text-white flex items-center justify-center gap-2 shadow-lg shadow-pink-500/30 active:scale-95 transition"
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 border border-white/40 font-extrabold text-xs text-white flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(2,132,199,0.45),inset_0_1px_1px_rgba(255,255,255,0.6)] active:scale-95 transition-all duration-300"
             >
               <Share2 className="w-4 h-4" /> Share ke IG Story / WhatsApp
             </button>
           </div>
         )}
 
-        {/* BENTO CARD FORM KAMERA & 10 BINGKAI */}
+        {/* LIQUID GLASS CARD FORM KAMERA & 10 BINGKAI */}
         <form
           onSubmit={handleSubmitReview}
-          className={`p-5 rounded-[2rem] space-y-4 animate-fade-up ${
+          className={`p-5 rounded-[2rem] space-y-4 smooth-in ${
             theme.card_style === 'solid'
-              ? 'bg-slate-900/95 border border-slate-800 shadow-2xl'
-              : 'glass-card-light'
+              ? isLightBg
+                ? 'bg-white border border-sky-200 shadow-2xl text-slate-900'
+                : 'bg-slate-900/95 border border-sky-500/30 shadow-2xl text-white'
+              : liquidSurface
           }`}
         >
           <div>
             {cameraOpen ? (
-              <div className="relative rounded-2xl overflow-hidden bg-black aspect-square shadow-inner">
+              <div className="relative rounded-2xl overflow-hidden bg-black aspect-square shadow-inner border border-white/30">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -423,7 +493,7 @@ export default function CustomerPublicPage() {
                   <button
                     type="button"
                     onClick={switchCamera}
-                    className="w-11 h-11 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center text-white"
+                    className="w-11 h-11 rounded-full bg-slate-950/60 backdrop-blur-xl border border-white/30 flex items-center justify-center text-white"
                   >
                     <RefreshCw className="w-5 h-5" />
                   </button>
@@ -442,7 +512,7 @@ export default function CustomerPublicPage() {
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="w-11 h-11 rounded-full bg-rose-600/85 backdrop-blur-md flex items-center justify-center text-white"
+                    className="w-11 h-11 rounded-full bg-rose-600/85 backdrop-blur-xl flex items-center justify-center text-white"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -450,7 +520,7 @@ export default function CustomerPublicPage() {
               </div>
             ) : framedDataUrl ? (
               <div className="space-y-3">
-                <div className="relative rounded-2xl overflow-hidden aspect-square bg-black shadow-xl">
+                <div className="relative rounded-2xl overflow-hidden aspect-square bg-black shadow-xl border border-white/40">
                   <img src={framedDataUrl} alt="Preview Bingkai" className="w-full h-full object-cover" />
                   <button
                     type="button"
@@ -458,7 +528,7 @@ export default function CustomerPublicPage() {
                       setRawImageSrc('');
                       setFramedDataUrl('');
                     }}
-                    className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-xs font-semibold flex items-center gap-1"
+                    className="absolute top-3 right-3 px-3 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-xl border border-white/25 text-white text-xs font-bold flex items-center gap-1"
                   >
                     <X className="w-3.5 h-3.5" /> Ulangi
                   </button>
@@ -466,19 +536,19 @@ export default function CustomerPublicPage() {
 
                 {/* 10 PILIHAN BINGKAI INTERAKTIF & SINEMATIS */}
                 <div>
-                  <p className="text-[11px] font-bold text-amber-300 uppercase tracking-wider mb-2">
+                  <p className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isLightBg ? 'text-sky-700' : 'text-sky-300'}`}>
                     Pilih Bingkai Sinematis (10 Gaya):
                   </p>
-                  <div className="flex gap-2 overflow-x-auto pb-1.5">
+                  <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar">
                     {CINEMATIC_FRAMES.map((f) => (
                       <button
                         key={f.id}
                         type="button"
                         onClick={() => setSelectedFrame(f.id)}
-                        className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                        className={`shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border backdrop-blur-2xl transition-all duration-300 flex items-center gap-1.5 ${
                           selectedFrame === f.id
-                            ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg scale-105'
-                            : 'bg-black/40 text-slate-300 border-white/10 hover:bg-white/10'
+                            ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white border-white/60 shadow-lg scale-[1.03]'
+                            : liquidInner
                         }`}
                       >
                         <span>{f.badge}</span>
@@ -493,19 +563,21 @@ export default function CustomerPublicPage() {
                 <button
                   type="button"
                   onClick={() => startCamera()}
-                  className="py-5 px-3 rounded-2xl bg-black/30 hover:bg-black/45 border border-white/10 flex flex-col items-center justify-center gap-2 text-xs font-semibold transition group"
+                  className={`py-5 px-3 rounded-2xl backdrop-blur-2xl flex flex-col items-center justify-center gap-2 text-xs font-extrabold transition-all duration-300 group ${liquidInner}`}
                 >
                   <div
-                    style={{ backgroundColor: `${accentColor}33` }}
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center group-hover:scale-110 transition"
+                    style={{ backgroundColor: `${accentColor}30` }}
+                    className="w-11 h-11 rounded-2xl border border-white/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300"
                   >
-                    <Camera className="w-5 h-5 text-white" />
+                    <Camera className="w-5 h-5 text-sky-400" />
                   </div>
                   <span>Kamera Langsung</span>
                 </button>
-                <label className="py-5 px-3 rounded-2xl bg-black/30 hover:bg-black/45 border border-white/10 flex flex-col items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition group">
-                  <div className="w-11 h-11 rounded-2xl bg-pink-500/20 flex items-center justify-center group-hover:scale-110 transition">
-                    <ImageIcon className="w-5 h-5 text-pink-300" />
+                <label
+                  className={`py-5 px-3 rounded-2xl backdrop-blur-2xl flex flex-col items-center justify-center gap-2 text-xs font-extrabold cursor-pointer transition-all duration-300 group ${liquidInner}`}
+                >
+                  <div className="w-11 h-11 rounded-2xl bg-cyan-500/20 border border-white/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                    <ImageIcon className="w-5 h-5 text-cyan-400" />
                   </div>
                   <span>Pilih Galeri</span>
                   <input type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
@@ -515,8 +587,8 @@ export default function CustomerPublicPage() {
           </div>
 
           {/* Rating Bintang Interaktif */}
-          <div className="bg-black/25 rounded-2xl py-2.5 px-4 flex items-center justify-between border border-white/5">
-            <span className="text-xs font-medium text-slate-300">Beri Rating</span>
+          <div className={`rounded-2xl py-2.5 px-4 flex items-center justify-between backdrop-blur-2xl ${liquidInner}`}>
+            <span className={`text-xs font-bold ${subtleText}`}>Beri Rating</span>
             <div className="flex items-center gap-1">
               {[1, 2, 3, 4, 5].map((num) => (
                 <button
@@ -528,8 +600,10 @@ export default function CustomerPublicPage() {
                   <Star
                     className={`w-7 h-7 transition ${
                       num <= rating
-                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]'
-                        : 'text-slate-600'
+                        ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.65)]'
+                        : isLightBg
+                        ? 'text-slate-300'
+                        : 'text-white/25'
                     }`}
                   />
                 </button>
@@ -539,7 +613,7 @@ export default function CustomerPublicPage() {
 
           {/* Input Nomor WhatsApp */}
           <div className="relative">
-            <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Phone className={`w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 ${subtleText}`} />
             <input
               type="tel"
               inputMode="numeric"
@@ -547,7 +621,7 @@ export default function CustomerPublicPage() {
               placeholder="Nomor WhatsApp (08xxxxxxxxxx)"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value.replace(/\D/g, ''))}
-              className="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-black/35 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-white/35 transition"
+              className={`${liquidInput} pl-11 pr-4 py-3.5`}
             />
           </div>
 
@@ -558,14 +632,16 @@ export default function CustomerPublicPage() {
             placeholder="Ceritakan pengalaman seru atau ulasanmu di sini..."
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            className="w-full p-4 rounded-2xl bg-black/35 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-white/35 transition"
+            className={`${liquidInput} p-4`}
           />
 
           <button
             type="submit"
             disabled={submitting}
-            style={{ backgroundColor: accentColor }}
-            className="w-full py-4 rounded-2xl font-extrabold text-sm text-white flex items-center justify-center gap-2 shadow-xl transition hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+            style={{
+              background: `linear-gradient(135deg, ${accentColor}, #1d4ed8)`,
+            }}
+            className="w-full py-4 rounded-2xl font-extrabold text-sm text-white border border-white/40 flex items-center justify-center gap-2 shadow-[0_12px_30px_rgba(2,132,199,0.45),inset_0_1px_1px_rgba(255,255,255,0.6)] transition-all duration-300 hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
           >
             <Send className="w-4 h-4" />
             {submitting ? 'Memposting Momen...' : 'Kirim Ulasan & Foto'}
@@ -575,31 +651,33 @@ export default function CustomerPublicPage() {
         {/* LIVE SOCIAL WALL FEED */}
         <div className="space-y-4 pt-2">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-extrabold tracking-wide flex items-center gap-2">
+            <h2 className="text-sm font-black tracking-wide flex items-center gap-2">
               <span>Live Wall Pelanggan</span>
-              <span className="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold">
+              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${liquidInner}`}>
                 {reviews.length}
               </span>
             </h2>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider backdrop-blur-xl">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" /> Real-Time
             </span>
           </div>
 
           {reviews.length === 0 ? (
-            <div className="p-10 rounded-[2rem] bg-white/5 border border-white/10 text-center space-y-1">
-              <p className="text-sm font-bold text-white/80">Belum ada postingan</p>
-              <p className="text-xs text-slate-400">Jadilah yang pertama muncul di dinding live ini!</p>
+            <div className={`p-10 rounded-[2rem] text-center space-y-1 ${liquidSurface}`}>
+              <p className="text-sm font-extrabold">Belum ada postingan</p>
+              <p className={`text-xs ${subtleText}`}>Jadilah yang pertama muncul di dinding live ini!</p>
             </div>
           ) : (
             <div className="space-y-4">
               {reviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className={`rounded-[2rem] overflow-hidden animate-fade-up ${
+                  className={`rounded-[2rem] overflow-hidden smooth-in ${
                     theme.card_style === 'solid'
-                      ? 'bg-slate-900 border border-slate-800 shadow-xl'
-                      : 'glass-card-light'
+                      ? isLightBg
+                        ? 'bg-white border border-sky-200 shadow-xl text-slate-900'
+                        : 'bg-slate-900 border border-sky-500/25 shadow-xl text-white'
+                      : liquidSurface
                   }`}
                 >
                   {rev.photo_url && (
@@ -607,25 +685,25 @@ export default function CustomerPublicPage() {
                       <img
                         src={rev.photo_url}
                         alt="Momen Pelanggan"
-                        className="w-full aspect-square object-cover rounded-[1.5rem] border border-white/10"
+                        className="w-full aspect-square object-cover rounded-[1.5rem] border border-white/35 shadow-md"
                       />
                     </div>
                   )}
 
                   <div className="p-5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          style={{ backgroundColor: `${accentColor}40` }}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-white/15"
+                          style={{ backgroundColor: `${accentColor}35` }}
+                          className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-black border border-white/35"
                         >
                           {rev.whatsapp_number.slice(-2)}
                         </div>
                         <div>
-                          <p className="text-xs font-bold font-mono text-white">
+                          <p className="text-xs font-extrabold font-mono">
                             {maskPhone(rev.whatsapp_number)}
                           </p>
-                          <p className="text-[10px] text-slate-400">
+                          <p className={`text-[10px] font-semibold ${subtleText}`}>
                             {new Date(rev.created_at).toLocaleDateString('id-ID', {
                               day: 'numeric',
                               month: 'short',
@@ -636,22 +714,22 @@ export default function CustomerPublicPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-0.5 bg-black/30 px-2.5 py-1 rounded-full">
+                      <div className={`flex items-center gap-0.5 px-2.5 py-1 rounded-full ${liquidInner}`}>
                         {Array.from({ length: rev.rating }).map((_, i) => (
                           <Star key={i} className="w-3 h-3 text-amber-400 fill-amber-400" />
                         ))}
                       </div>
                     </div>
 
-                    <p className="text-sm text-slate-100 leading-relaxed">{rev.comment}</p>
+                    <p className="text-sm font-medium leading-relaxed">{rev.comment}</p>
 
                     <div className="pt-2 flex justify-end">
                       <button
                         type="button"
                         onClick={() => handleSocialShare(rev.photo_url, rev.comment)}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-white/10 hover:bg-white/20 border border-white/10 px-3.5 py-2 rounded-xl transition active:scale-95"
+                        className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl transition-all duration-300 active:scale-95 ${liquidInner}`}
                       >
-                        <Share2 className="w-3.5 h-3.5" /> Share WA / IG / Story
+                        <Share2 className="w-3.5 h-3.5 text-sky-400" /> Share WA / IG / Story
                       </button>
                     </div>
                   </div>
@@ -662,17 +740,29 @@ export default function CustomerPublicPage() {
         </div>
       </div>
 
-      {/* BAWAH TENGAH: FLOATING CAPSULE WATERMARK REYYZTORE */}
+      {/* BAWAH TENGAH: FLOATING LIQUID WATERMARK REYYZTORE */}
       <footer className="fixed bottom-3 inset-x-0 flex justify-center pointer-events-none z-30">
         <a
           href={globalSettings?.watermark_url || 'https://wa.me/6283830108419'}
           target="_blank"
           rel="noreferrer"
-          className="pointer-events-auto px-4 py-1.5 rounded-full bg-slate-950/80 backdrop-blur-xl border border-white/10 text-[11px] font-medium text-slate-300 hover:text-white hover:border-white/25 shadow-2xl transition"
+          className="pointer-events-auto px-4 py-1.5 rounded-full bg-slate-950/75 backdrop-blur-2xl border border-white/25 text-[11px] font-bold text-sky-100 hover:text-white hover:border-white/45 shadow-[0_8px_24px_rgba(2,8,23,0.45),inset_0_1px_1px_rgba(255,255,255,0.3)] transition-all duration-300"
         >
-          {globalSettings?.watermark_text || 'Powered by Reyyztore'}
+          {globalSettings?.watermark_text || 'layout by reyyztore'}
         </a>
       </footer>
     </div>
   );
+}
+
+function isLightHexColor(hex?: string): boolean {
+  if (!hex || !hex.startsWith('#')) return false;
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return false;
+  const r = parseInt(full.substring(0, 2), 16);
+  const g = parseInt(full.substring(2, 4), 16);
+  const b = parseInt(full.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.62;
 }
