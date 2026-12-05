@@ -6,8 +6,45 @@ import { supabase } from '@/lib/supabase';
 import { CINEMATIC_FRAMES, renderFramedPhoto } from '@/lib/frames';
 import {
   Camera, Image as ImageIcon, Star, Send, Share2, Coins, X,
-  RefreshCw, Phone, Sparkles, CheckCircle2, Heart
+  RefreshCw, Phone, Sparkles, CheckCircle2, Heart, Palette, Instagram, MessageCircle
 } from 'lucide-react';
+
+const LIQUID_THEMES: Record<string, {
+  name: string;
+  swatch: string;
+  isDark: boolean;
+  bgStyle: string;
+  orbs: string[];
+}> = {
+  'azure-liquid': {
+    name: 'Azure Ocean Blue',
+    swatch: 'linear-gradient(135deg, #0ea5e9, #1d4ed8)',
+    isDark: true,
+    bgStyle: 'radial-gradient(circle at 12% 15%, #0284c7 0%, #0f172a 48%, #020617 100%)',
+    orbs: ['bg-sky-400/35', 'bg-blue-600/35', 'bg-cyan-300/25'],
+  },
+  'arctic-crystal': {
+    name: 'Arctic Sky Crystal',
+    swatch: 'linear-gradient(135deg, #bae6fd, #3b82f6)',
+    isDark: false,
+    bgStyle: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 45%, #dbeafe 100%)',
+    orbs: ['bg-sky-400/40', 'bg-blue-500/30', 'bg-indigo-300/35'],
+  },
+  'midnight-cobalt': {
+    name: 'Midnight Cobalt Deep',
+    swatch: 'linear-gradient(135deg, #1e3a8a, #090d16)',
+    isDark: true,
+    bgStyle: 'radial-gradient(circle at 80% 10%, #1d4ed8 0%, #090d16 55%, #030712 100%)',
+    orbs: ['bg-blue-500/30', 'bg-indigo-500/30', 'bg-sky-400/20'],
+  },
+  'warm-studio': {
+    name: 'Warm Studio Sand',
+    swatch: 'linear-gradient(135deg, #d6c7bd, #6b4c3a)',
+    isDark: false,
+    bgStyle: 'linear-gradient(180deg, #d6c7bd 0%, #cdbbaf 55%, #bfa99b 100%)',
+    orbs: ['bg-amber-200/45', 'bg-orange-300/30', 'bg-stone-400/30'],
+  },
+};
 
 export default function CustomerPublicPage() {
   const params = useParams();
@@ -18,6 +55,10 @@ export default function CustomerPublicPage() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showSupportModal, setShowSupportModal] = useState(false);
+
+  // Pengaturan Tema Real Liquid Glass Pelanggan ('default' mengikuti pengaturan Dashboard Stand)
+  const [selectedThemeKey, setSelectedThemeKey] = useState<string>('default');
+  const [showThemeDrawer, setShowThemeDrawer] = useState(false);
 
   const [cameraOpen, setCameraOpen] = useState(false);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
@@ -32,11 +73,23 @@ export default function CustomerPublicPage() {
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedPhotoUrl, setSubmittedPhotoUrl] = useState<string | null>(null);
+  const [submittedComment, setSubmittedComment] = useState<string>('');
 
   useEffect(() => {
     if (!slug) return;
+    const saved = localStorage.getItem(`reyyztore_guest_theme_${slug}`);
+    if (saved && (saved === 'default' || LIQUID_THEMES[saved])) {
+      setSelectedThemeKey(saved);
+    }
     initPageData();
   }, [slug]);
+
+  const handleSelectCustomerTheme = (key: string) => {
+    setSelectedThemeKey(key);
+    if (slug) {
+      localStorage.setItem(`reyyztore_guest_theme_${slug}`, key);
+    }
+  };
 
   const initPageData = async () => {
     const { data: gData } = await supabase.from('global_settings').select('*').eq('id', 1).single();
@@ -197,17 +250,19 @@ export default function CustomerPublicPage() {
         uploadedUrl = pub.publicUrl;
       }
 
+      const cleanComment = comment.trim();
       const { error } = await supabase.from('reviews').insert({
         tender_id: tender.id,
         whatsapp_number: cleanWa,
         rating,
-        comment: comment.trim(),
+        comment: cleanComment,
         photo_url: uploadedUrl,
         is_visible: true,
       });
 
       if (!error) {
         setSubmittedPhotoUrl(uploadedUrl || null);
+        setSubmittedComment(cleanComment);
         setRawImageSrc('');
         setFramedDataUrl('');
         setComment('');
@@ -221,7 +276,55 @@ export default function CustomerPublicPage() {
     }
   };
 
-  const handleSocialShare = async (photoUrl?: string, textComment?: string) => {
+  // Share khusus ke Instagram (IG Story / Feed)
+  const handleInstagramShare = async (photoUrl?: string, textComment?: string) => {
+    const caption = `Momen seru di ${tender?.business_name}! "${textComment || 'Pelayanan mantap!'}" — ${window.location.href}`;
+
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(caption);
+      }
+    } catch {}
+
+    // 1. Jika browser HP mendukung Web Share API dengan File gambar (Android Chrome / iOS Safari)
+    if (navigator.share && photoUrl) {
+      try {
+        const response = await fetch(photoUrl);
+        const blob = await response.blob();
+        const file = new File([blob], `${tender.slug}-ig-story.png`, { type: blob.type || 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `${tender.business_name} - Instagram`,
+            text: caption,
+            files: [file],
+          });
+          return;
+        }
+      } catch {}
+    }
+
+    // 2. Fallback: Unduh foto otomatis + salin caption + arahkan ke Instagram
+    if (photoUrl) {
+      try {
+        const response = await fetch(photoUrl);
+        const blob = await response.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `${tender.slug}-instagram.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(blobUrl);
+      } catch {}
+    }
+
+    alert('Foto tersimpan & caption otomatis disalin! Membuka Instagram agar kamu bisa langsung tempel ke IG Story / Postingan.');
+    window.open('https://www.instagram.com/', '_blank');
+  };
+
+  // Share ke WhatsApp / Umum
+  const handleWhatsAppShare = async (photoUrl?: string, textComment?: string) => {
     const shareText = `Momen seru di ${tender?.business_name}! "${textComment || 'Pelayanan mantap!'}" — Cek di ${window.location.href}`;
 
     if (navigator.share && photoUrl) {
@@ -233,13 +336,6 @@ export default function CustomerPublicPage() {
           await navigator.share({ title: tender.business_name, text: shareText, files: [file] });
           return;
         }
-      } catch {}
-    }
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: tender.business_name, text: shareText, url: window.location.href });
-        return;
       } catch {}
     }
 
@@ -270,34 +366,35 @@ export default function CustomerPublicPage() {
   }
 
   const theme = tender.theme_config || {};
-  // Dominan Biru HD sebagai default yang tetap mengikuti kustomisasi dashboard
   const accentColor = theme.primary_color || '#0284c7';
-  const customBg = theme.bg_color;
-  const isLightBg = isLightHexColor(customBg);
 
-  // Adaptive Liquid Glass surface classes
-  const liquidSurface = isLightBg
-    ? 'liquid-customer-light text-slate-900'
-    : 'liquid-customer-dark text-white';
-  const liquidInner = isLightBg
-    ? 'bg-white/65 hover:bg-white/85 border border-white/90 text-slate-900 shadow-[inset_0_1px_1px_rgba(255,255,255,1)]'
-    : 'bg-white/[0.08] hover:bg-white/[0.14] border border-white/25 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]';
-  const liquidInput = isLightBg
-    ? 'w-full rounded-2xl bg-white/75 focus:bg-white border border-white text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 shadow-[inset_0_1px_1px_rgba(255,255,255,1)] transition-all duration-300'
+  // Resolusi tema: 'default' mengikuti pengaturan dari Dashboard Stand terlebih dahulu
+  const dashboardDefaultKey = theme.dashboard_theme && LIQUID_THEMES[theme.dashboard_theme]
+    ? theme.dashboard_theme
+    : 'azure-liquid';
+  const activeKey = selectedThemeKey === 'default' ? dashboardDefaultKey : selectedThemeKey;
+  const activePreset = LIQUID_THEMES[activeKey] || LIQUID_THEMES['azure-liquid'];
+
+  // Gunakan wallpaper custom dashboard jika sedang di mode 'default' dan pemilik stand mengunggah wallpaper
+  const activeCustomWallpaper = selectedThemeKey === 'default' ? theme.dashboard_bg_url : '';
+  const isLightMode = !activeCustomWallpaper && !activePreset.isDark;
+
+  // Real Liquid Glass Adaptive Classes (konsisten dengan Dashboard & Admin)
+  const liquidCard = isLightMode
+    ? 'liquid-glass-light text-slate-900'
+    : 'liquid-glass-dark text-white';
+  const liquidInner = isLightMode
+    ? 'bg-white/60 hover:bg-white/85 border border-white/85 text-slate-900 shadow-[inset_0_1px_1px_rgba(255,255,255,1)] transition-all duration-300'
+    : 'bg-white/[0.08] hover:bg-white/[0.15] border border-white/25 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)] transition-all duration-300';
+  const liquidInput = isLightMode
+    ? 'w-full rounded-2xl bg-white/70 focus:bg-white/95 border border-white/90 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40 shadow-[inset_0_1px_1px_rgba(255,255,255,1)] transition-all duration-300'
     : 'w-full rounded-2xl bg-white/[0.09] focus:bg-white/[0.15] border border-white/25 text-sm text-white placeholder:text-sky-100/55 focus:outline-none focus:ring-2 focus:ring-sky-400/50 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)] transition-all duration-300';
-  const subtleText = isLightBg ? 'text-slate-600' : 'text-sky-100/80';
+  const subtleText = isLightMode ? 'text-slate-600' : 'text-sky-100/80';
 
   return (
     <div
-      style={{
-        background: customBg
-          ? isLightBg
-            ? `radial-gradient(circle at 15% 10%, #ffffff 0%, ${customBg} 52%, #bae6fd 100%)`
-            : `radial-gradient(circle at 18% 12%, ${accentColor}55 0%, ${customBg} 55%, #020617 100%)`
-          : 'radial-gradient(circle at 15% 12%, #0284c7 0%, #0a162e 48%, #030816 100%)',
-      }}
-      className={`min-h-screen relative overflow-hidden pb-24 transition-all duration-500 selection:bg-sky-500 selection:text-white ${
-        isLightBg ? 'text-slate-900' : 'text-white'
+      className={`min-h-screen relative overflow-hidden pb-24 transition-colors duration-500 selection:bg-sky-500 selection:text-white ${
+        isLightMode ? 'text-slate-900' : 'text-white'
       }`}
     >
       <style jsx global>{`
@@ -305,51 +402,69 @@ export default function CustomerPublicPage() {
           from { opacity: 0; transform: translateY(16px) scale(0.985); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        @keyframes oceanDrift {
+        @keyframes liquidDrift {
           0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          50% { transform: translate3d(18px, -16px, 0) scale(1.06); }
+          50% { transform: translate3d(22px, -16px, 0) scale(1.06); }
         }
         .smooth-in {
           animation: smoothFloat 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
-        .ocean-orb {
-          animation: oceanDrift 13s ease-in-out infinite;
+        .liquid-orb {
+          animation: liquidDrift 14s ease-in-out infinite;
         }
-        .liquid-customer-dark {
-          background: linear-gradient(145deg, rgba(255, 255, 255, 0.15) 0%, rgba(14, 165, 233, 0.06) 55%, rgba(255, 255, 255, 0.04) 100%);
+        .liquid-glass-dark {
+          background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 100%);
           backdrop-filter: blur(28px) saturate(190%);
           -webkit-backdrop-filter: blur(28px) saturate(190%);
           border: 1px solid rgba(255, 255, 255, 0.28);
           box-shadow:
-            0 20px 50px rgba(2, 8, 23, 0.48),
-            inset 0 1px 1.5px rgba(255, 255, 255, 0.5),
+            0 20px 50px rgba(2, 8, 23, 0.45),
+            inset 0 1px 1.5px rgba(255, 255, 255, 0.48),
             inset 0 -1px 1px rgba(255, 255, 255, 0.08);
+          transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
-        .liquid-customer-light {
-          background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(224, 242, 254, 0.52) 100%);
+        .liquid-glass-light {
+          background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.4) 100%);
           backdrop-filter: blur(28px) saturate(190%);
           -webkit-backdrop-filter: blur(28px) saturate(190%);
-          border: 1px solid rgba(255, 255, 255, 0.92);
+          border: 1px solid rgba(255, 255, 255, 0.88);
           box-shadow:
-            0 18px 42px rgba(2, 132, 199, 0.16),
+            0 18px 42px rgba(14, 116, 144, 0.15),
             inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
             inset 0 -1px 1px rgba(255, 255, 255, 0.45);
+          transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
       `}</style>
 
-      {/* Ambient Liquid Blue Orbs */}
-      <div
-        style={{ backgroundColor: accentColor }}
-        className="ocean-orb fixed -top-28 left-1/2 -translate-x-1/2 w-[460px] h-[340px] rounded-full opacity-35 blur-[110px] pointer-events-none"
-      />
-      <div className="ocean-orb fixed top-1/3 -left-24 w-72 h-72 rounded-full bg-sky-400/25 blur-[100px] pointer-events-none" style={{ animationDelay: '-4s' }} />
-      <div className="ocean-orb fixed bottom-10 -right-24 w-80 h-80 rounded-full bg-blue-600/30 blur-[110px] pointer-events-none" style={{ animationDelay: '-8s' }} />
+      {/* HD Real Liquid Glass Backdrop (Sama persis dengan Dashboard & Admin) */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        {activeCustomWallpaper ? (
+          <>
+            <div
+              className="absolute inset-0 bg-cover bg-center scale-105"
+              style={{ backgroundImage: `url(${activeCustomWallpaper})` }}
+            />
+            <div className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]" />
+          </>
+        ) : (
+          <div className="absolute inset-0 transition-all duration-700" style={{ background: activePreset.bgStyle }} />
+        )}
+        <div className={`liquid-orb absolute -top-24 -left-24 w-[26rem] h-[26rem] rounded-full blur-3xl ${activePreset.orbs[0]}`} />
+        <div
+          className={`liquid-orb absolute top-1/3 -right-24 w-[30rem] h-[30rem] rounded-full blur-3xl ${activePreset.orbs[1]}`}
+          style={{ animationDelay: '-5s' }}
+        />
+        <div
+          className={`liquid-orb absolute -bottom-28 left-1/4 w-[24rem] h-[24rem] rounded-full blur-3xl ${activePreset.orbs[2]}`}
+          style={{ animationDelay: '-9s' }}
+        />
+      </div>
 
       {/* POJOK KIRI ATAS: FLOATING LIQUID GOLD SUPPORT PILL */}
       <button
         onClick={() => setShowSupportModal(true)}
         title="Support Sistem Ini Seikhlasmu"
-        className="fixed top-4 left-4 z-40 group flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-extrabold text-xs border border-white/70 shadow-[0_10px_28px_rgba(245,158,11,0.42),inset_0_1px_1px_rgba(255,255,255,0.85)] hover:scale-105 active:scale-95 transition-all duration-300"
+        className="fixed top-4 left-4 z-40 group flex items-center gap-2 pl-2.5 pr-3.5 py-2 rounded-full bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-extrabold text-xs border border-white/75 shadow-[0_10px_28px_rgba(245,158,11,0.42),inset_0_1px_1px_rgba(255,255,255,0.85)] hover:scale-105 active:scale-95 transition-all duration-300"
       >
         <span className="w-6 h-6 rounded-full bg-slate-950/15 flex items-center justify-center">
           <Coins className="w-3.5 h-3.5 text-slate-950" />
@@ -357,10 +472,96 @@ export default function CustomerPublicPage() {
         <span>Support</span>
       </button>
 
+      {/* POJOK KANAN ATAS: TOMBOL PENGATURAN TEMA REAL GLASS PELANGGAN */}
+      <button
+        onClick={() => setShowThemeDrawer(!showThemeDrawer)}
+        title="Ganti Tema Liquid Glass"
+        className={`fixed top-4 right-4 z-40 flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-extrabold backdrop-blur-2xl border shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 ${
+          isLightMode
+            ? 'bg-white/75 border-white text-slate-900 shadow-sky-900/10'
+            : 'bg-white/[0.14] border-white/35 text-white shadow-black/30'
+        }`}
+      >
+        <Palette className="w-3.5 h-3.5 text-sky-400" />
+        <span>Tema</span>
+      </button>
+
+      {/* POPOVER PILIHAN TEMA REAL LIQUID GLASS */}
+      {showThemeDrawer && (
+        <div className="fixed top-16 right-4 z-40 w-72 smooth-in">
+          <div className={`rounded-3xl p-4 space-y-3 ${liquidCard}`}>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-black flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-sky-400" /> Tema Real Liquid Glass
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowThemeDrawer(false)}
+                className="p-1 rounded-full hover:bg-white/15"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              {/* Pilihan Pertama: Tema Default dari Dashboard */}
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectCustomerTheme('default');
+                  setShowThemeDrawer(false);
+                }}
+                className={`w-full p-2.5 rounded-2xl text-left border flex items-center gap-2.5 transition-all ${
+                  selectedThemeKey === 'default'
+                    ? 'border-sky-400 bg-sky-500/25 font-black shadow-md'
+                    : liquidInner
+                }`}
+              >
+                <span
+                  className="w-5 h-5 rounded-full shrink-0 border border-white/80"
+                  style={{
+                    background: LIQUID_THEMES[dashboardDefaultKey]?.swatch || 'linear-gradient(135deg, #0ea5e9, #1d4ed8)',
+                  }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-extrabold truncate">Default Stand (Dashboard)</p>
+                  <p className={`text-[9px] truncate ${subtleText}`}>
+                    {LIQUID_THEMES[dashboardDefaultKey]?.name || 'Azure Ocean Blue'}
+                  </p>
+                </div>
+              </button>
+
+              {/* Pilihan Tema Real Liquid Glass Lainnya */}
+              {Object.entries(LIQUID_THEMES).map(([key, item]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    handleSelectCustomerTheme(key);
+                    setShowThemeDrawer(false);
+                  }}
+                  className={`w-full p-2.5 rounded-2xl text-left border flex items-center gap-2.5 transition-all ${
+                    selectedThemeKey === key
+                      ? 'border-sky-400 bg-sky-500/25 font-black shadow-md'
+                      : liquidInner
+                  }`}
+                >
+                  <span
+                    className="w-5 h-5 rounded-full shrink-0 border border-white/80"
+                    style={{ background: item.swatch }}
+                  />
+                  <span className="text-[11px] font-extrabold truncate">{item.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* MODAL QRIS SUPPORT */}
       {showSupportModal && (
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xl flex items-center justify-center p-4 smooth-in">
-          <div className="liquid-customer-dark rounded-[2rem] max-w-sm w-full p-6 text-center relative text-white">
+          <div className="liquid-glass-dark rounded-[2rem] max-w-sm w-full p-6 text-center relative text-white">
             <button
               onClick={() => setShowSupportModal(false)}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white transition"
@@ -426,7 +627,7 @@ export default function CustomerPublicPage() {
           <div>
             <span
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold tracking-wide uppercase backdrop-blur-2xl border ${
-                isLightBg
+                isLightMode
                   ? 'bg-white/75 border-white text-sky-800 shadow-sm'
                   : 'bg-white/12 border-white/25 text-sky-100 shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)]'
               }`}
@@ -442,15 +643,15 @@ export default function CustomerPublicPage() {
           </p>
         </div>
 
-        {/* Kartu Sukses + One-Click Share */}
+        {/* Kartu Sukses + Share Khusus ke Instagram & WhatsApp */}
         {submittedPhotoUrl !== null && (
-          <div className={`rounded-[2rem] p-5 text-center space-y-3.5 smooth-in ${liquidSurface}`}>
+          <div className={`rounded-[2rem] p-5 text-center space-y-3.5 smooth-in ${liquidCard}`}>
             <div className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
               <p className="text-sm font-black">Momen & Ulasan Terkirim!</p>
-              <p className={`text-[11px] ${subtleText}`}>Langsung bagikan fotomu ke Story sekarang</p>
+              <p className={`text-[11px] ${subtleText}`}>Langsung bagikan fotomu ke Instagram Story atau WhatsApp</p>
             </div>
             {submittedPhotoUrl && (
               <img
@@ -459,25 +660,29 @@ export default function CustomerPublicPage() {
                 className="w-44 h-44 aspect-square object-cover rounded-2xl mx-auto border-2 border-white/70 shadow-xl"
               />
             )}
-            <button
-              onClick={() => handleSocialShare(submittedPhotoUrl || undefined)}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 border border-white/40 font-extrabold text-xs text-white flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(2,132,199,0.45),inset_0_1px_1px_rgba(255,255,255,0.6)] active:scale-95 transition-all duration-300"
-            >
-              <Share2 className="w-4 h-4" /> Share ke IG Story / WhatsApp
-            </button>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => handleInstagramShare(submittedPhotoUrl || undefined, submittedComment)}
+                className="py-3.5 px-3 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 border border-white/40 font-extrabold text-xs text-white flex items-center justify-center gap-1.5 shadow-[0_10px_25px_rgba(236,72,153,0.4),inset_0_1px_1px_rgba(255,255,255,0.6)] active:scale-95 transition-all duration-300"
+              >
+                <Instagram className="w-4 h-4" /> Share ke IG
+              </button>
+              <button
+                type="button"
+                onClick={() => handleWhatsAppShare(submittedPhotoUrl || undefined, submittedComment)}
+                className="py-3.5 px-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 border border-white/40 font-extrabold text-xs text-white flex items-center justify-center gap-1.5 shadow-[0_10px_25px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.6)] active:scale-95 transition-all duration-300"
+              >
+                <MessageCircle className="w-4 h-4" /> Share ke WA
+              </button>
+            </div>
           </div>
         )}
 
-        {/* LIQUID GLASS CARD FORM KAMERA & 10 BINGKAI */}
+        {/* REAL LIQUID GLASS CARD FORM KAMERA & 10 BINGKAI */}
         <form
           onSubmit={handleSubmitReview}
-          className={`p-5 rounded-[2rem] space-y-4 smooth-in ${
-            theme.card_style === 'solid'
-              ? isLightBg
-                ? 'bg-white border border-sky-200 shadow-2xl text-slate-900'
-                : 'bg-slate-900/95 border border-sky-500/30 shadow-2xl text-white'
-              : liquidSurface
-          }`}
+          className={`p-5 rounded-[2rem] space-y-4 smooth-in ${liquidCard}`}
         >
           <div>
             {cameraOpen ? (
@@ -536,7 +741,7 @@ export default function CustomerPublicPage() {
 
                 {/* 10 PILIHAN BINGKAI INTERAKTIF & SINEMATIS */}
                 <div>
-                  <p className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isLightBg ? 'text-sky-700' : 'text-sky-300'}`}>
+                  <p className={`text-[11px] font-extrabold uppercase tracking-wider mb-2 ${isLightMode ? 'text-sky-700' : 'text-sky-300'}`}>
                     Pilih Bingkai Sinematis (10 Gaya):
                   </p>
                   <div className="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar">
@@ -601,7 +806,7 @@ export default function CustomerPublicPage() {
                     className={`w-7 h-7 transition ${
                       num <= rating
                         ? 'text-amber-400 fill-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.65)]'
-                        : isLightBg
+                        : isLightMode
                         ? 'text-slate-300'
                         : 'text-white/25'
                     }`}
@@ -663,7 +868,7 @@ export default function CustomerPublicPage() {
           </div>
 
           {reviews.length === 0 ? (
-            <div className={`p-10 rounded-[2rem] text-center space-y-1 ${liquidSurface}`}>
+            <div className={`p-10 rounded-[2rem] text-center space-y-1 ${liquidCard}`}>
               <p className="text-sm font-extrabold">Belum ada postingan</p>
               <p className={`text-xs ${subtleText}`}>Jadilah yang pertama muncul di dinding live ini!</p>
             </div>
@@ -672,13 +877,7 @@ export default function CustomerPublicPage() {
               {reviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className={`rounded-[2rem] overflow-hidden smooth-in ${
-                    theme.card_style === 'solid'
-                      ? isLightBg
-                        ? 'bg-white border border-sky-200 shadow-xl text-slate-900'
-                        : 'bg-slate-900 border border-sky-500/25 shadow-xl text-white'
-                      : liquidSurface
-                  }`}
+                  className={`rounded-[2rem] overflow-hidden smooth-in ${liquidCard}`}
                 >
                   {rev.photo_url && (
                     <div className="p-2.5 pb-0">
@@ -723,13 +922,21 @@ export default function CustomerPublicPage() {
 
                     <p className="text-sm font-medium leading-relaxed">{rev.comment}</p>
 
-                    <div className="pt-2 flex justify-end">
+                    {/* Tombol Share Khusus Instagram & WhatsApp */}
+                    <div className="pt-2 flex items-center justify-end gap-2">
                       <button
                         type="button"
-                        onClick={() => handleSocialShare(rev.photo_url, rev.comment)}
+                        onClick={() => handleInstagramShare(rev.photo_url, rev.comment)}
+                        className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 border border-white/35 px-3.5 py-2 rounded-xl shadow-md hover:brightness-110 transition-all duration-300 active:scale-95"
+                      >
+                        <Instagram className="w-3.5 h-3.5" /> Share IG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleWhatsAppShare(rev.photo_url, rev.comment)}
                         className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3.5 py-2 rounded-xl transition-all duration-300 active:scale-95 ${liquidInner}`}
                       >
-                        <Share2 className="w-3.5 h-3.5 text-sky-400" /> Share WA / IG / Story
+                        <Share2 className="w-3.5 h-3.5 text-sky-400" /> Share WA
                       </button>
                     </div>
                   </div>
@@ -753,16 +960,4 @@ export default function CustomerPublicPage() {
       </footer>
     </div>
   );
-}
-
-function isLightHexColor(hex?: string): boolean {
-  if (!hex || !hex.startsWith('#')) return false;
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  if (full.length !== 6) return false;
-  const r = parseInt(full.substring(0, 2), 16);
-  const g = parseInt(full.substring(2, 4), 16);
-  const b = parseInt(full.substring(4, 6), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62;
 }
